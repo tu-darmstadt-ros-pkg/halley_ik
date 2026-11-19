@@ -28,10 +28,10 @@ full table.
 
 | Plugin | Success % | Mean µs |
 |---|---|---|
-| HalleyIkPlugin | 100.0 | 26 |
-| TRAC-IK | 99.9 | 259 |
-| KDL | 80.7 | 2141 |
-| pick_ik | 68.0 | 3711 |
+| HalleyIkPlugin | 100.0 | 25 |
+| TRAC-IK | 99.9 | 223 |
+| KDL | 84.2 | 1995 |
+| pick_ik | 69.2 | 3603 |
 
 ## Quick start
 

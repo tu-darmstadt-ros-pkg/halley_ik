@@ -13,12 +13,12 @@ robots, the unreachable max is the largest over them.
 
 | Plugin | Success % | Mean µs | Seed distance rad | Unreachable max µs | Tracking mean µs | Tracking jumps % |
 |---|---|---|---|---|---|---|
-| HalleyIkPlugin | 100.0 | 26 | 4.40 | 5068 | 2 | 0.20 |
-| HalleyIkPlugin closest | 100.0 | 5006 | 3.54 | 5065 | 23 | 0.08 |
-| KDL | 80.7 | 2141 | 4.86 | 8848 | 159 | 0.30 |
-| TRAC-IK | 99.9 | 259 | 4.54 | 6700 | 38 | 0.19 |
-| TRAC-IK Distance | 100.0 | 5048 | 3.58 | 8659 | 5044 | 0.06 |
-| pick_ik | 68.0 | 3711 | 4.58 | 6253 | 1069 | 0.51 |
+| HalleyIkPlugin | 100.0 | 25 | 4.37 | 5046 | 1 | 0.21 |
+| HalleyIkPlugin closest | 100.0 | 5005 | 3.54 | 5049 | 25 | 0.07 |
+| KDL | 84.2 | 1995 | 4.83 | 8320 | 154 | 0.34 |
+| TRAC-IK | 99.9 | 223 | 4.53 | 5098 | 29 | 0.20 |
+| TRAC-IK Distance | 99.9 | 5020 | 3.57 | 5036 | 5024 | 0.05 |
+| pick_ik | 69.2 | 3603 | 4.59 | 5872 | 1025 | 0.52 |
 
 - Success, mean time and seed distance: 1000 reachable FK targets per robot from random seeds.
   A success lies within the joint limits and within 1 mm and 1 mrad of the target. Seed
@@ -28,13 +28,13 @@ robots, the unreachable max is the largest over them.
 - Tracking: 20 joint space paths per robot of 200 steps of about 5 mm, seeded with the
   previous solution. A jump moves a joint by more than 0.25 rad in one step.
 - HalleyIkPlugin closest sets `search.closest_to_seed_time` to the timeout. When tracking it
-  returns after one solve near the seed, in 23 µs instead of 5 ms.
-- KDL is `kdl_kinematics_plugin/KDLKinematicsPlugin` (moveit_kinematics 2.12.4), TRAC-IK is
-  `trac_ik_kinematics_plugin/TRAC_IKKinematicsPlugin` 2.0.2 with `solve_type` Speed or
-  Distance, pick_ik is `pick_ik/PickIkPlugin` 1.1.2 in global mode with 1 mm and 1 mrad
+  returns after one solve near the seed, in 25 µs instead of 5 ms.
+- KDL is `kdl_kinematics_plugin/KDLKinematicsPlugin` (moveit_kinematics 2.15.2), TRAC-IK is
+  `trac_ik_kinematics_plugin/TRAC_IKKinematicsPlugin` 2.2.0 with `solve_type` Speed or
+  Distance, pick_ik is `pick_ik/PickIkPlugin` 1.1.3 in global mode with 1 mm and 1 mrad
   thresholds. Each runs with its defaults otherwise.
 
-Measured 2026-11-18 on an AMD Ryzen 9 9950X, pinned to 4 CPUs. Times vary by about 20%
+Measured 2026-11-19 on ROS 2 Lyrical and an AMD Ryzen 9 9950X, pinned to 4 CPUs. Times vary by about 20%
 under load.
 
 ## Configuration
