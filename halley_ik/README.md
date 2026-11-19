@@ -2,42 +2,23 @@
 
 halley_ik is a local inverse kinematics solver for serial chains loaded from URDF.
 It runs the QuIK iteration (Halley's method with the analytical geometric Hessian) on
-Pinocchio kinematics. [`halley_ik_moveit`](../halley_ik_moveit) wraps `HalleySolver` as
-the MoveIt plugin `halley_ik_moveit/HalleyIkPlugin`.
+Pinocchio kinematics. [`halley_ik_moveit`](../halley_ik_moveit) wraps it as a MoveIt plugin.
 
 ## Features
 
 - Halley step `dq = (J + H(J^+ e) / 2)^+ e`, or plain Newton-Raphson and Levenberg-Marquardt
 - Joints are clamped to their limits after every step, so solutions never violate them
 - Optional joint limit avoidance by directional weighting (Chan and Dubey 1995)
-- Optional post-convergence manipulability refinement for redundant arms
+- Optional manipulability refinement of converged solutions on redundant arms
 - One free rotation axis (5-DOF task) via `free_rotation_axis`
 - Per-solve joint limits via `dynamic_joint_lower` and `dynamic_joint_upper`, for velocity windows
 - Fixed-size specializations for 5, 6 and 7 DOF plus `Eigen::Dynamic`
 - `solve` is const and keeps its state on the stack, so concurrent solves on one instance are safe
 
-## Contents
-
-The CMake target `halley_ik::halley_ik` holds everything below.
-
-- `core/pinocchio_model.hpp`: `PinocchioModel` with FK, Jacobians in the base frame, joint
-  limits, continuous joint flags and static gravity torque. Chain angles are unwrapped
-  scalars, so a step integrates as `q + dq`. Const calls are thread-safe because every
-  thread gets its own `pinocchio::Data` and configuration buffers.
-- `core/geometric_hessian.hpp`: analytic geometric Hessian times a joint vector in O(DOF).
-- `core/manipulability.hpp`: Yoshikawa manipulability `w = sqrt(det(J Jᵀ))` and the
-  gradient of `log w`.
-- `core/twist_error.hpp`: `computeTwistError(T_target, T_current)` and `clampTwistError`.
-- `solver/damped_least_squares.hpp`: damped and weighted least squares, SVD and
-  compensated nullspace projection.
-- `solver/joint_limit_weights.hpp`: directional joint limit weights after Chan and Dubey (1995).
-- `solver/solver_options.hpp`: `SolverOptions`, `SolverResult`, `BreakReason`,
-  `RefinementOptions` and `RefinementResult`.
-- `solver/halley_solver.hpp`: `HalleySolver`.
-
 ## Build
 
-Dependencies are Eigen and Pinocchio.
+Dependencies are Eigen and Pinocchio. The CMake target `halley_ik::halley_ik` holds the
+whole library.
 
 ```bash
 colcon build --packages-select halley_ik
@@ -72,13 +53,15 @@ if (result.success()) {
 ```
 
 `solve` returns `INVALID_INPUT` for a seed of the wrong size, non-finite input or
-inconsistent dynamic limits. `dynamic_joint_lower/upper` carries a per-cycle motion window
-from an external controller, intersected with the model limits.
+inconsistent dynamic limits. The dynamic limits are intersected with the model limits.
 
-`refine(target, q, RefinementOptions)` maximizes manipulability of an existing solution in
-the nullspace and holds the end-effector pose with Newton corrections. It returns `q`
-unchanged for invalid input, which includes dynamic limits of the wrong size or with a lower
-limit above the upper one.
+`refine(target, q, RefinementOptions)` maximizes the manipulability of an existing solution
+in the nullspace and holds the end-effector pose with Newton corrections. It returns `q`
+unchanged for invalid input.
+
+`PinocchioModel` also provides Jacobians in the base frame, static gravity torque and the
+`log w` manipulability gradient. Chain angles are unwrapped scalars, so a step integrates as
+`q + dq`.
 
 ## Algorithm
 
@@ -86,7 +69,7 @@ Each iteration computes the twist error `e` (position difference and axis angle 
 `R_target R_current^T`), clamps it to `max_linear_step_size` and `max_angular_step_size`,
 and solves the damped least squares step.
 
-The solve stops with `TOLERANCE` when `||e|| < exit_tolerance`, with `MIN_STEP` when the
+The solve stops with `TOLERANCE` when `||e|| < exit_tolerance` and with `MIN_STEP` when the
 step is shorter than `minimum_step_size`. An iteration whose error drops by less than
 `relative_improvement_tolerance` is a gradient fail. The solve stops with `GRADIENT_FAILS` at
 the `max_consecutive_grad_fails`-th consecutive fail or when the total exceeds
@@ -105,15 +88,15 @@ trial step.
 ### Manipulability refinement
 
 With `optimize_manipulability` on a redundant arm, a converged solution with
-`w = sqrt(det(J J^T)) < manipulability_threshold` is moved along the self-motion manifold.
-Each refinement iteration projects the gradient of `log w` into the nullspace, tries both
-directions with backtracking from `manipulability_gain`, and corrects back onto the task
-with Newton steps. A step is kept only if the error stays below `exit_tolerance` and `w`
-grows. Refinement stops after 60 FK calls or at the first iteration without progress.
+`w = sqrt(det(J J^T)) < manipulability_threshold` moves along the self-motion manifold.
+Each iteration projects the gradient of `log w` into the nullspace, tries both directions
+with backtracking from `manipulability_gain`, and corrects back onto the task with Newton
+steps. A step is kept only if the error stays below `exit_tolerance` and `w` grows.
+Refinement stops after 60 FK calls or at the first iteration without progress.
 
-`nullspace_steering` replaces the initial step with the maximizer of a quadratic model
-`f(t) = (g . n) t + 0.5 (n . H_w n) t^2` along the nullspace basis vector `n`. The Hessian
-vector product `H_w n` is a central difference over two extra Jacobian evaluations.
+`nullspace_steering` replaces the initial step with the maximizer of the quadratic model
+`f(t) = (g . n) t + 0.5 (n . H_w n) t^2` along the nullspace basis vector `n`. `H_w n` is a
+central difference over two extra Jacobian evaluations.
 
 ## Options
 
@@ -135,7 +118,7 @@ Defaults from `include/halley_ik/solver/solver_options.hpp`.
 | `nullspace_steering` | false | quadratic step model in refinement |
 | `nullspace_steering_max_step` | 0.1 | bound on the steering step in rad |
 | `nullspace_steering_fd_epsilon` | 1e-5 | central difference step |
-| `optimize_manipulability` | false | post-convergence refinement |
+| `optimize_manipulability` | false | refinement after convergence |
 | `max_refinement_iterations` | 100 | |
 | `manipulability_threshold` | 0.1 | refine while `w` is below |
 | `manipulability_gain` | 0.3 | initial refinement step in rad |
@@ -144,11 +127,10 @@ Defaults from `include/halley_ik/solver/solver_options.hpp`.
 
 ## Tests
 
-`test_pinocchio_model` checks the base-frame Jacobian, the gravity torque derivative, the
-`log w` gradient and the geometric Hessian product against finite differences, and the pose
-and Jacobian against a rotated base frame. `test_dynamic_limits`,
-`test_joint_limits_performance` and `test_nullspace_steering` cover the solver. They load
-`test/urdf/athena_arm_simplified.urdf` and `test/urdf/open_manipulator_p.urdf`.
+`test_pinocchio_model` checks the Jacobian, the gravity torque derivative, the `log w`
+gradient and the geometric Hessian product against finite differences.
+`test_dynamic_limits`, `test_joint_limits_performance` and `test_nullspace_steering` cover
+the solver. They use `test/urdf/athena_arm_simplified.urdf` and `test/urdf/open_manipulator_p.urdf`.
 
 ## Troubleshooting
 
@@ -160,14 +142,10 @@ and Jacobian against a rotated base frame. `test_dynamic_limits`,
 ## References
 
 - S. Lloyd, R. A. Irani, M. Ahmadi, "Fast and Robust Inverse Kinematics of Serial Robots
-  Using Halley's Method", IEEE T-RO 38(5), 2022, doi 10.1109/TRO.2022.3162954
+  Using Halley's Method", IEEE T-RO 38(5), 2022,
+  [doi 10.1109/TRO.2022.3162954](https://doi.org/10.1109/TRO.2022.3162954)
 - T. F. Chan, R. V. Dubey, "A weighted least-norm solution based scheme for avoiding joint
   limits for redundant joint manipulators", IEEE TRA, 1995
-- [Pinocchio](https://github.com/stack-of-tasks/pinocchio)
-
-## Related packages
-
-- [`halley_ik_moveit`](../halley_ik_moveit) is the MoveIt kinematics plugin.
 
 ## License
 
