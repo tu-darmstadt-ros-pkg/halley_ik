@@ -14,7 +14,6 @@
   <depend>pluginlib</depend>
   <depend>rclcpp</depend>
   <depend>tf2_eigen</depend>
-  <depend>tinyxml2_vendor</depend>
   <depend>urdf</depend>
   <depend>halley_ik</depend>
 

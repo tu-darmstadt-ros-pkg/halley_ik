@@ -26,7 +26,7 @@
 #include <tf2_eigen/tf2_eigen.hpp>
 #include <urdf_parser/urdf_parser.h>
 #include <srdfdom/model.h>
-#include <ament_index_cpp/get_package_share_directory.hpp>
+#include <ament_index_cpp/get_package_share_path.hpp>
 #include <random_numbers/random_numbers.h>
 
 namespace
@@ -79,9 +79,9 @@ protected:
 
     try {
       std::string panda_description_path =
-        ament_index_cpp::get_package_share_directory("moveit_resources_panda_description");
+        ament_index_cpp::get_package_share_path("moveit_resources_panda_description").string();
       std::string panda_moveit_config_path =
-        ament_index_cpp::get_package_share_directory("moveit_resources_panda_moveit_config");
+        ament_index_cpp::get_package_share_path("moveit_resources_panda_moveit_config").string();
       urdf_path_ = panda_description_path + "/urdf/panda.urdf";
       srdf_path_ = panda_moveit_config_path + "/config/panda.srdf";
     } catch (const std::exception & e) {
@@ -114,7 +114,7 @@ protected:
   void useAthena()
   {
     const auto urdf = urdf::parseURDFFile(
-      ament_index_cpp::get_package_share_directory("halley_ik") +
+      ament_index_cpp::get_package_share_path("halley_ik").string() +
       "/test/urdf/athena_arm_simplified.urdf");
     ASSERT_TRUE(urdf);
     auto srdf = std::make_shared<srdf::Model>();

@@ -3,6 +3,7 @@
 #include <pinocchio/fwd.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -15,6 +16,11 @@
 
 #include <pinocchio/multibody/model.hpp>
 #include <pinocchio/multibody/data.hpp>
+
+namespace urdf
+{
+class ModelInterface;
+}
 
 namespace halley_ik
 {
@@ -47,6 +53,13 @@ public:
 
   bool loadFromURDF(
     const std::string & urdf_string,
+    const std::string & base_frame,
+    const std::string & tip_frame,
+    const std::vector<std::string> & joint_names = {});
+
+  /// Same as above for an already parsed URDF, e.g. MoveIt's RobotModel::getURDF()
+  bool loadFromURDF(
+    const std::shared_ptr<::urdf::ModelInterface> & urdf_tree,
     const std::string & base_frame,
     const std::string & tip_frame,
     const std::vector<std::string> & joint_names = {});
@@ -100,6 +113,11 @@ public:
   Data & getThreadData() const { return workspace().data; }
 
 private:
+  bool load(
+    const std::function<void(Model &)> & build,
+    const std::string & base_frame,
+    const std::string & tip_frame,
+    const std::vector<std::string> & joint_names);
   void updateWrappableFlags();
 
   /// Per-thread scratch so concurrent const calls never share buffers

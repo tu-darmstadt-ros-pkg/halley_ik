@@ -15,8 +15,6 @@
 #include <moveit/robot_state/robot_state.hpp>
 #include <pluginlib/class_list_macros.hpp>
 #include <tf2_eigen/tf2_eigen.hpp>
-#include <tinyxml2.h>
-#include <urdf_parser/urdf_parser.h>
 
 #include "halley_ik/solver/halley_solver.hpp"
 
@@ -29,17 +27,6 @@ namespace
 rclcpp::Logger getLogger()
 {
   return rclcpp::get_logger("halley_ik_moveit");
-}
-
-/// Empty string if the model is null or cannot be exported
-std::string exportURDFToString(const urdf::ModelInterfaceSharedPtr & urdf_model)
-{
-  if (!urdf_model) { return ""; }
-  std::unique_ptr<tinyxml2::XMLDocument> urdf_doc(urdf::exportURDF(*urdf_model));
-  if (!urdf_doc) { return ""; }
-  tinyxml2::XMLPrinter printer;
-  urdf_doc->Print(&printer);
-  return printer.CStr();
 }
 
 Eigen::Isometry3d poseToIsometry(const geometry_msgs::msg::Pose & pose)
@@ -239,13 +226,10 @@ bool HalleyIkPlugin::initializeImpl(
     }
   }
 
-  const std::string urdf = exportURDFToString(robot_model.getURDF());
-  if (urdf.empty()) {
-    RCLCPP_ERROR(getLogger(), "Failed to export URDF from robot model");
-    return false;
-  }
   pinocchio_model_ = std::make_shared<halley_ik::PinocchioModel>();
-  if (!pinocchio_model_->loadFromURDF(urdf, base_frame, tip_frames[0], chain_names)) {
+  if (!pinocchio_model_->loadFromURDF(
+      robot_model.getURDF(), base_frame, tip_frames[0], chain_names))
+  {
     RCLCPP_ERROR(getLogger(), "Failed to load Pinocchio model from URDF");
     return false;
   }

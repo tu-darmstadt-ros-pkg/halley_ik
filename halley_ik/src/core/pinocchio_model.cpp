@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <functional>
 #include <iostream>
 #include <thread>
 
@@ -30,6 +31,33 @@ bool PinocchioModel::loadFromURDF(
   const std::string & tip_frame,
   const std::vector<std::string> & joint_names)
 {
+  return load(
+    [&](Model & model) {pinocchio::urdf::buildModelFromXML(urdf_string, model);},
+    base_frame, tip_frame, joint_names);
+}
+
+bool PinocchioModel::loadFromURDF(
+  const std::shared_ptr<::urdf::ModelInterface> & urdf_tree,
+  const std::string & base_frame,
+  const std::string & tip_frame,
+  const std::vector<std::string> & joint_names)
+{
+  if (!urdf_tree) {
+    std::cerr << "[halley_ik] URDF model is null" << std::endl;
+    initialized_ = false;
+    return false;
+  }
+  return load(
+    [&](Model & model) {pinocchio::urdf::buildModel(urdf_tree, model);},
+    base_frame, tip_frame, joint_names);
+}
+
+bool PinocchioModel::load(
+  const std::function<void(Model &)> & build,
+  const std::string & base_frame,
+  const std::string & tip_frame,
+  const std::vector<std::string> & joint_names)
+{
   initialized_ = false;
   {
     std::lock_guard<std::mutex> lock(workspace_mutex_);
@@ -37,8 +65,9 @@ bool PinocchioModel::loadFromURDF(
   }
   instance_id_ = nextInstanceId();
 
+  *model_ = Model();
   try {
-    pinocchio::urdf::buildModelFromXML(urdf_string, *model_);
+    build(*model_);
   } catch (const std::exception & e) {
     std::cerr << "[halley_ik] Failed to parse URDF: " << e.what() << std::endl;
     return false;

@@ -16,7 +16,7 @@
 #include <typeinfo>
 #include <vector>
 
-#include <ament_index_cpp/get_package_share_directory.hpp>
+#include <ament_index_cpp/get_package_share_path.hpp>
 #include <moveit/constraint_samplers/default_constraint_samplers.hpp>
 #include <moveit/kinematic_constraints/kinematic_constraint.hpp>
 #include <moveit/kinematic_constraints/utils.hpp>
@@ -61,9 +61,9 @@ void PrintTo(const Robot & robot, std::ostream * os)
 Robot panda()
 {
   const std::string description =
-    ament_index_cpp::get_package_share_directory("moveit_resources_panda_description");
+    ament_index_cpp::get_package_share_path("moveit_resources_panda_description").string();
   const std::string config =
-    ament_index_cpp::get_package_share_directory("moveit_resources_panda_moveit_config");
+    ament_index_cpp::get_package_share_path("moveit_resources_panda_moveit_config").string();
   return {"panda", readFile(description + "/urdf/panda.urdf"),
     readFile(config + "/config/panda.srdf"), "panda_arm",
     {0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785}, {0.0, 0.0, -0.2}};
@@ -71,7 +71,7 @@ Robot panda()
 
 Robot athena()
 {
-  return {"athena", readFile(ament_index_cpp::get_package_share_directory("halley_ik") +
+  return {"athena", readFile(ament_index_cpp::get_package_share_path("halley_ik").string() +
            "/test/urdf/athena_arm_simplified.urdf"),
     R"(<robot name="athena_arm"><group name="arm">
       <chain base_link="base_link" tip_link="arm_end_link"/></group></robot>)",

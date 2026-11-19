@@ -16,8 +16,6 @@ find_package(moveit_msgs REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(tf2_eigen REQUIRED)
-find_package(tinyxml2_vendor REQUIRED)
-find_package(TinyXML2 REQUIRED)
 find_package(urdf REQUIRED)
 find_package(halley_ik REQUIRED)
 
@@ -39,7 +37,6 @@ target_link_libraries(halley_ik_moveit_plugins PUBLIC
 target_link_libraries(halley_ik_moveit_plugins PRIVATE
   pluginlib::pluginlib
   tf2_eigen::tf2_eigen
-  tinyxml2::tinyxml2
   urdf::urdf
 )
 
