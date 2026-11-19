@@ -172,6 +172,11 @@ bool HalleyIkPlugin::initializeImpl(
     RCLCPP_ERROR(getLogger(), "search.closest_to_seed_radius must be >= 0");
     return false;
   }
+  getParam(node, prefix + "search.closest_to_seed_patience", closest_to_seed_patience_);
+  if (closest_to_seed_patience_ < 0) {
+    RCLCPP_ERROR(getLogger(), "search.closest_to_seed_patience must be >= 0");
+    return false;
+  }
 
   // The solver moves the joints from base to tip, other group joints such as fingers keep the seed
   std::vector<const moveit::core::JointModel *> chain;
@@ -391,7 +396,9 @@ bool HalleyIkPlugin::searchPositionIKImpl(
   const auto elapsed = [&start_time]() {
       return std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count();
     };
-  const bool closest = closest_to_seed_time_ > 0.0;
+  const bool closest = closest_to_seed_time_ > 0.0 || closest_to_seed_patience_ > 0;
+  const double closest_time = closest_to_seed_time_ > 0.0 ? closest_to_seed_time_ : timeout;
+  int stale = 0;  // solves since the last closer solution
   const double done_distance = closest_to_seed_radius_ * closest_to_seed_radius_;
   std::vector<double> candidate;
   double best_distance = std::numeric_limits<double>::infinity();
@@ -410,6 +417,7 @@ bool HalleyIkPlugin::searchPositionIKImpl(
       solution = candidate;
       best_distance = distance;
       found = true;
+      stale = 0;
       return !closest || distance <= done_distance;
     };
 
@@ -425,7 +433,8 @@ bool HalleyIkPlugin::searchPositionIKImpl(
   Eigen::VectorXd restart_seed(dof_);
   for (int restart = 0; !accept(result); ++restart) {
     const double t = elapsed();
-    if (t > timeout || (found && t > closest_to_seed_time_) ||
+    if (t > timeout || (found && t > closest_time) ||
+      (found && closest_to_seed_patience_ > 0 && stale >= closest_to_seed_patience_) ||
       (!found && max_search_restarts_ >= 0 && restart >= max_search_restarts_))
     {
       break;
@@ -433,6 +442,9 @@ bool HalleyIkPlugin::searchPositionIKImpl(
     getRestartSeed(restart_seed, seed, lower, upper, restart);
     result = solve(target, restart_seed, solver_options);
     keepApproximate(result);
+    if (found) {
+      ++stale;
+    }
   }
   if (found) {
     error_code.val = moveit_msgs::msg::MoveItErrorCodes::SUCCESS;

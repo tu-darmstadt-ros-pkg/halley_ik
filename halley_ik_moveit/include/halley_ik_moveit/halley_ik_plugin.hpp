@@ -212,6 +212,7 @@ private:
   int max_search_restarts_{-1};  ///< negative restarts until the timeout
   double closest_to_seed_time_{0.0};
   double closest_to_seed_radius_{0.1};
+  int closest_to_seed_patience_{0};  ///< solves without a closer solution that end the search
 
   halley_ik::SolverOptions options_;
   std::function<halley_ik::SolverResult(

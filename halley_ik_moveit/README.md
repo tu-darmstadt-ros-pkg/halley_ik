@@ -13,12 +13,13 @@ robots, the unreachable max is the largest over them.
 
 | Plugin | Success % | Mean µs | Seed distance rad | Unreachable max µs | Tracking mean µs | Tracking jumps % |
 |---|---|---|---|---|---|---|
-| HalleyIkPlugin | 100.0 | 25 | 4.37 | 5046 | 1 | 0.21 |
-| HalleyIkPlugin closest | 100.0 | 5005 | 3.54 | 5049 | 25 | 0.07 |
-| KDL | 84.2 | 1995 | 4.83 | 8320 | 154 | 0.34 |
-| TRAC-IK | 99.9 | 223 | 4.53 | 5098 | 29 | 0.20 |
-| TRAC-IK Distance | 99.9 | 5020 | 3.57 | 5036 | 5024 | 0.05 |
-| pick_ik | 69.2 | 3603 | 4.59 | 5872 | 1025 | 0.52 |
+| HalleyIkPlugin | 100.0 | 25 | 4.39 | 5049 | 1 | 0.21 |
+| HalleyIkPlugin closest | 100.0 | 5005 | 3.54 | 5050 | 24 | 0.08 |
+| HalleyIkPlugin auto | 100.0 | 190 | 3.69 | 5055 | 2 | 0.11 |
+| KDL | 84.4 | 1969 | 4.88 | 8742 | 163 | 0.29 |
+| TRAC-IK | 99.9 | 224 | 4.53 | 5178 | 29 | 0.22 |
+| TRAC-IK Distance | 100.0 | 5031 | 3.57 | 5042 | 5028 | 0.06 |
+| pick_ik | 69.1 | 3619 | 4.63 | 7347 | 1023 | 0.48 |
 
 - Success, mean time and seed distance: 1000 reachable FK targets per robot from random seeds.
   A success lies within the joint limits and within 1 mm and 1 mrad of the target. Seed
@@ -29,6 +30,8 @@ robots, the unreachable max is the largest over them.
   previous solution. A jump moves a joint by more than 0.25 rad in one step.
 - HalleyIkPlugin closest sets `search.closest_to_seed_time` to the timeout. When tracking it
   returns after one solve near the seed, in 25 µs instead of 5 ms.
+- HalleyIkPlugin auto sets `search.closest_to_seed_patience` to 20. The ik_bench README
+  has a sweep over the patience.
 - KDL is `kdl_kinematics_plugin/KDLKinematicsPlugin` (moveit_kinematics 2.15.2), TRAC-IK is
   `trac_ik_kinematics_plugin/TRAC_IKKinematicsPlugin` 2.2.0 with `solve_type` Speed or
   Distance, pick_ik is `pick_ik/PickIkPlugin` 1.1.3 in global mode with 1 mm and 1 mrad
@@ -49,6 +52,7 @@ arm:
     max_restarts: -1              # -1 restarts until the timeout
     closest_to_seed_time: 0.0     # s, 0 returns the first accepted solution
     closest_to_seed_radius: 0.1   # rad, joint distance that ends the search early
+    closest_to_seed_patience: 0   # solves without a closer solution that end the search, 0 off
   quik:
     exit_tolerance: 1.0e-5
     max_consecutive_grad_fails: 2
@@ -73,9 +77,11 @@ type mismatch fails `initialize`.
   solution callback returns `SUCCESS`. With `consistency_limits`, every solve and restart
   seed stays inside `seed ± limit`, intersected with the joint limits. A seed outside the
   joint limits then fails at once with `NO_IK_SOLUTION`.
-- With `search.closest_to_seed_time` above 0, the search continues after the first accepted
-  solution until that time has passed since the call. It returns the accepted solution
-  nearest the seed. A solution within `search.closest_to_seed_radius` (Euclidean, rad) ends
+- With `search.closest_to_seed_time` or `search.closest_to_seed_patience` above 0, the
+  search continues after the first accepted solution and returns the accepted solution
+  nearest the seed. It ends when `closest_to_seed_time` has passed since the call, or after
+  `closest_to_seed_patience` solves in a row without a closer solution. Without a time it
+  ends at the timeout at the latest. A solution within `search.closest_to_seed_radius` (Euclidean, rad) ends
   the search at once, so Cartesian path waypoints return after one solve.
 - With `return_approximate_solution`, a failed solve or search returns the configuration
   with the lowest twist error if that error is below 0.1. Among those within 1e-3 of it,

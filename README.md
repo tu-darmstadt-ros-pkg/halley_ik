@@ -14,7 +14,8 @@ method and also works standalone without MoveIt.
 - Halley iteration with the analytical geometric Hessian, plus Newton-Raphson and
   Levenberg-Marquardt
 - Solutions always lie within the joint limits
-- Restart search along interpolated paths and an optional closest-to-seed mode with early stop
+- Restart search along interpolated paths, and a closest-to-seed mode that stops once more
+  restarts stop finding closer solutions
 - MoveIt consistency limits, solution callbacks, approximate solutions and continuous joints
 - Optional joint limit avoidance, manipulability refinement for redundant arms and one free
   rotation axis
@@ -26,12 +27,14 @@ method and also works standalone without MoveIt.
 The [halley_ik_moveit README](halley_ik_moveit/README.md#comparison) has the setup and the
 full table.
 
-| Plugin | Success % | Mean µs |
-|---|---|---|
-| HalleyIkPlugin | 100.0 | 25 |
-| TRAC-IK | 99.9 | 223 |
-| KDL | 84.2 | 1995 |
-| pick_ik | 69.2 | 3603 |
+| Plugin | Success % | Mean µs | Seed distance rad |
+|---|---|---|---|
+| HalleyIkPlugin | 100.0 | 25 | 4.39 |
+| HalleyIkPlugin auto | 100.0 | 190 | 3.69 |
+| TRAC-IK | 99.9 | 224 | 4.53 |
+| TRAC-IK Distance | 100.0 | 5031 | 3.57 |
+| KDL | 84.4 | 1969 | 4.88 |
+| pick_ik | 69.1 | 3619 | 4.63 |
 
 ## Quick start
 

@@ -675,7 +675,7 @@ TEST_F(MoveItPluginTest, MaxConsecutiveGradFailsDefaultsToTwo) {
     2);
 }
 
-TEST_F(MoveItPluginTest, ClosestToSeedSearchReturnsNearerSolutions) {
+TEST_F(MoveItPluginTest, ClosestToSeedSearchesReturnNearerSolutions) {
   std::vector<std::vector<double>> seeds;
   std::vector<geometry_msgs::msg::Pose> poses;
   for (int i = 0; i < 120; ++i) {
@@ -686,14 +686,14 @@ TEST_F(MoveItPluginTest, ClosestToSeedSearchReturnsNearerSolutions) {
     seeds.push_back(seed);
     poses.push_back(pose);
   }
-  auto mean_seed_distance = [&]() {
+  auto mean_seed_distance = [&](double timeout) {
       double sum = 0.0;
       int solved = 0;
       for (size_t i = 0; i < poses.size(); ++i) {
         std::vector<double> solution;
         moveit_msgs::msg::MoveItErrorCodes error_code;
         double pos_error, ori_error;
-        if (!kinematics_solver_->searchPositionIK(poses[i], seeds[i], 0.1, solution, error_code) ||
+        if (!kinematics_solver_->searchPositionIK(poses[i], seeds[i], timeout, solution, error_code) ||
           !verifyIKSolution(solution, poses[i], pos_error, ori_error))
         {
           continue;
@@ -708,12 +708,23 @@ TEST_F(MoveItPluginTest, ClosestToSeedSearchReturnsNearerSolutions) {
     };
 
   ASSERT_TRUE(loadPlugin(kPlugin));
-  const double first = mean_seed_distance();
+  const double first = mean_seed_distance(0.1);
   node_ = makeNode({rclcpp::Parameter(
         "robot_description_kinematics." + group_name_ + ".search.closest_to_seed_time", 0.01)});
   ASSERT_TRUE(loadPlugin(kPlugin));
-  const double closest = mean_seed_distance();
+  const double closest = mean_seed_distance(0.1);
   EXPECT_LT(closest, 0.9 * first) << "first " << first << " closest " << closest;
+
+  node_ = makeNode({rclcpp::Parameter(
+        "robot_description_kinematics." + group_name_ + ".search.closest_to_seed_patience", 20)});
+  ASSERT_TRUE(loadPlugin(kPlugin));
+  const auto start = std::chrono::steady_clock::now();
+  const double patient = mean_seed_distance(1.0);
+  const double duration =
+    std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+  EXPECT_LT(patient, 0.95 * first) << "first " << first << " patience " << patient;
+  // 120 calls with a 1 s timeout each, the patience ends every call long before it
+  EXPECT_LT(duration, 1.2);
 }
 
 TEST_F(MoveItPluginTest, ClosestToSeedSearchEndsAtASolutionNextToTheSeed) {
