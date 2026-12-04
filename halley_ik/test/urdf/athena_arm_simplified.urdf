@@ -1,4 +1,4 @@
-<?xml version="1.0" ?>
+<?xml version="1.0" encoding="UTF-8"?>
 <!-- Kinematic chain of the Athena arm, continuous joints 1, 3, 5 and 7 -->
 <robot name="athena_arm">
   <link name="base_link"/>

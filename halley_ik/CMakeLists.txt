@@ -13,28 +13,34 @@ find_package(ament_cmake REQUIRED)
 find_package(Eigen3 3.3 REQUIRED NO_MODULE)
 find_package(pinocchio REQUIRED)
 
-add_library(${PROJECT_NAME} SHARED
+add_library(
+  ${PROJECT_NAME}
+  SHARED
   src/core/pinocchio_model.cpp
   src/core/twist_error.cpp
-  src/solver/halley_solver.cpp)
+  src/solver/halley_solver.cpp
+)
 
-target_include_directories(${PROJECT_NAME} PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
+target_include_directories(
+  ${PROJECT_NAME}
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include/${PROJECT_NAME}>
+)
 
-target_link_libraries(${PROJECT_NAME} PUBLIC
-  Eigen3::Eigen
-  pinocchio::pinocchio)
+target_link_libraries(${PROJECT_NAME} PUBLIC Eigen3::Eigen pinocchio::pinocchio)
 
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
 # Kinematic test robots, the halley_ik_moveit tests load them too
 install(DIRECTORY test/urdf DESTINATION share/${PROJECT_NAME}/test)
 
-install(TARGETS ${PROJECT_NAME}
+install(
+  TARGETS ${PROJECT_NAME}
   EXPORT ${PROJECT_NAME}Targets
   LIBRARY DESTINATION lib
   ARCHIVE DESTINATION lib
-  RUNTIME DESTINATION bin)
+  RUNTIME DESTINATION bin
+)
 
 ament_export_targets(${PROJECT_NAME}Targets HAS_LIBRARY_TARGET)
 ament_export_dependencies(Eigen3 pinocchio)
