@@ -1,7 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <library path="halley_ik_moveit_plugins">
-  <class name="halley_ik_moveit/HalleyIkPlugin"
-         type="halley_ik_moveit::HalleyIkPlugin"
-         base_class_type="kinematics::KinematicsBase">
+  <class name="halley_ik_moveit/HalleyIkPlugin" type="halley_ik_moveit::HalleyIkPlugin" base_class_type="kinematics::KinematicsBase">
     <description>QuIK (Halley's method) IK with Pinocchio kinematics.</description>
   </class>
 </library>

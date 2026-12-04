@@ -1,12 +1,9 @@
-<?xml version="1.0"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>halley_ik</name>
   <version>0.1.0</version>
-  <description>
-    Local IK solver for serial chains running QuIK's Halley method with the analytical
-    geometric Hessian on Pinocchio kinematics.
-  </description>
+  <description>Local IK solver for serial chains running QuIK's Halley method with the analytical geometric Hessian on Pinocchio kinematics.</description>
   <maintainer email="aljoscha.schmidt@tu-darmstadt.de">Aljoscha Schmidt</maintainer>
   <license>BSD-3-Clause</license>
 
