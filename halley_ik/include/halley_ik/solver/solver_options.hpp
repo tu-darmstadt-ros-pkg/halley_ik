@@ -14,32 +14,37 @@ namespace halley_ik
 {
 
 /// Reasons for IK solver termination
-enum class BreakReason
-{
-  TOLERANCE,              ///< Error norm below exit tolerance (success)
-  MIN_STEP,               ///< Step size below minimum threshold
-  MAX_ITERATIONS,         ///< Maximum iterations reached
-  GRADIENT_FAILS,         ///< Too many iterations without improvement
-  INVALID_INPUT,          ///< Invalid input (e.g., NaN)
-  JOINT_LIMITS_VIOLATED   ///< Solution violates joint limits
+enum class BreakReason {
+  TOLERANCE,            ///< Error norm below exit tolerance (success)
+  MIN_STEP,             ///< Step size below minimum threshold
+  MAX_ITERATIONS,       ///< Maximum iterations reached
+  GRADIENT_FAILS,       ///< Too many iterations without improvement
+  INVALID_INPUT,        ///< Invalid input (e.g., NaN)
+  JOINT_LIMITS_VIOLATED ///< Solution violates joint limits
 };
 
-inline std::string breakReasonToString(BreakReason reason)
+inline std::string breakReasonToString( BreakReason reason )
 {
-  switch (reason) {
-    case BreakReason::TOLERANCE:             return "TOLERANCE";
-    case BreakReason::MIN_STEP:              return "MIN_STEP";
-    case BreakReason::MAX_ITERATIONS:        return "MAX_ITERATIONS";
-    case BreakReason::GRADIENT_FAILS:        return "GRADIENT_FAILS";
-    case BreakReason::INVALID_INPUT:         return "INVALID_INPUT";
-    case BreakReason::JOINT_LIMITS_VIOLATED: return "JOINT_LIMITS_VIOLATED";
-    default:                                 return "UNKNOWN";
+  switch ( reason ) {
+  case BreakReason::TOLERANCE:
+    return "TOLERANCE";
+  case BreakReason::MIN_STEP:
+    return "MIN_STEP";
+  case BreakReason::MAX_ITERATIONS:
+    return "MAX_ITERATIONS";
+  case BreakReason::GRADIENT_FAILS:
+    return "GRADIENT_FAILS";
+  case BreakReason::INVALID_INPUT:
+    return "INVALID_INPUT";
+  case BreakReason::JOINT_LIMITS_VIOLATED:
+    return "JOINT_LIMITS_VIOLATED";
+  default:
+    return "UNKNOWN";
   }
 }
 
 /// Result of an IK solve
-struct SolverResult
-{
+struct SolverResult {
   Eigen::VectorXd solution;
 
   /// Residual twist error at the solution
@@ -49,12 +54,11 @@ struct SolverResult
 
   BreakReason break_reason = BreakReason::MAX_ITERATIONS;
 
-  bool success() const {return break_reason == BreakReason::TOLERANCE;}
+  bool success() const { return break_reason == BreakReason::TOLERANCE; }
 };
 
 /// Options for the nullspace refinement after a solve
-struct RefinementOptions
-{
+struct RefinementOptions {
   /// FK evaluation budget
   int max_fk_calls = 60;
 
@@ -75,7 +79,7 @@ struct RefinementOptions
 
   /// Active task components in [vx, vy, vz, wx, wy, wz] order along the columns of
   /// task_mask_frame, given in the target end-effector frame
-  std::array<bool, 6> task_mask = {true, true, true, true, true, true};
+  std::array<bool, 6> task_mask = { true, true, true, true, true, true };
   Eigen::Matrix3d task_mask_frame = Eigen::Matrix3d::Identity();
 
   /// Dynamic lower joint limits (empty = use model limits)
@@ -86,8 +90,7 @@ struct RefinementOptions
 };
 
 /// Result of nullspace refinement
-struct RefinementResult
-{
+struct RefinementResult {
   Eigen::VectorXd solution;
 
   int fk_calls = 0;
@@ -97,16 +100,13 @@ struct RefinementResult
   double manipulability_after = 0.0;
 };
 
-
 /// Step rule of the IK iteration
-enum class Algorithm
-{
-  QUIK = 0,  ///< Halley step with the geometric Hessian
-  NR         ///< Newton-Raphson, Levenberg-Marquardt when lambda_squared > 0
+enum class Algorithm {
+  QUIK = 0, ///< Halley step with the geometric Hessian
+  NR        ///< Newton-Raphson, Levenberg-Marquardt when lambda_squared > 0
 };
 
-struct SolverOptions
-{
+struct SolverOptions {
   Algorithm algorithm = Algorithm::QUIK;
 
   int max_iterations = 100;
@@ -176,4 +176,4 @@ struct SolverOptions
   Eigen::VectorXd dynamic_joint_upper;
 };
 
-}  // namespace halley_ik
+} // namespace halley_ik
