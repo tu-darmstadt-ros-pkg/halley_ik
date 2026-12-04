@@ -21,31 +21,32 @@ find_package(TinyXML2 REQUIRED)
 find_package(urdf REQUIRED)
 find_package(halley_ik REQUIRED)
 
-add_library(halley_ik_moveit_plugins SHARED
-  src/halley_ik_plugin.cpp
+add_library(halley_ik_moveit_plugins SHARED src/halley_ik_plugin.cpp)
+target_include_directories(
+  halley_ik_moveit_plugins
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include/${PROJECT_NAME}>
 )
-target_include_directories(halley_ik_moveit_plugins PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>
+target_link_libraries(
+  halley_ik_moveit_plugins
+  PUBLIC
+    moveit_core::moveit_robot_model
+    moveit_core::moveit_robot_state
+    moveit_core::moveit_kinematics_base
+    ${moveit_msgs_TARGETS}
+    rclcpp::rclcpp
+    halley_ik::halley_ik
 )
-target_link_libraries(halley_ik_moveit_plugins PUBLIC
-  moveit_core::moveit_robot_model
-  moveit_core::moveit_robot_state
-  moveit_core::moveit_kinematics_base
-  ${moveit_msgs_TARGETS}
-  rclcpp::rclcpp
-  halley_ik::halley_ik
-)
-target_link_libraries(halley_ik_moveit_plugins PRIVATE
-  pluginlib::pluginlib
-  tf2_eigen::tf2_eigen
-  tinyxml2::tinyxml2
-  urdf::urdf
+target_link_libraries(
+  halley_ik_moveit_plugins
+  PRIVATE pluginlib::pluginlib tf2_eigen::tf2_eigen tinyxml2::tinyxml2 urdf::urdf
 )
 
 pluginlib_export_plugin_description_file(moveit_core halley_ik_moveit_plugins.xml)
 
-install(TARGETS halley_ik_moveit_plugins
+install(
+  TARGETS halley_ik_moveit_plugins
   EXPORT export_${PROJECT_NAME}
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
@@ -60,7 +61,8 @@ if(BUILD_TESTING)
   find_package(srdfdom REQUIRED)
 
   ament_add_gtest(test_moveit_plugin test/test_moveit_plugin.cpp TIMEOUT 300)
-  target_link_libraries(test_moveit_plugin
+  target_link_libraries(
+    test_moveit_plugin
     moveit_core::moveit_robot_model
     moveit_core::moveit_robot_state
     moveit_core::moveit_kinematics_base
@@ -75,7 +77,8 @@ if(BUILD_TESTING)
 
   find_package(moveit_ros_planning REQUIRED)
   ament_add_gtest(test_moveit_integration test/test_moveit_integration.cpp TIMEOUT 300)
-  target_link_libraries(test_moveit_integration
+  target_link_libraries(
+    test_moveit_integration
     moveit_core::moveit_constraint_samplers
     moveit_core::moveit_kinematic_constraints
     moveit_core::moveit_planning_scene
